@@ -50,12 +50,21 @@ function getPgPool(): Pool {
       connectionString.includes("supabase.com") ||
       connectionString.includes("neon.tech");
 
+    const customCa = process.env.DATABASE_SSL_CA?.trim();
+    // Supabase's pooler chain returns SELF_SIGNED_CERT_IN_CHAIN against Node's default CA bundle,
+    // so strict verification is enabled automatically whenever DATABASE_SSL_CA is supplied.
+    const sslConfig = useSsl
+      ? customCa
+        ? { ca: customCa.replace(/\\n/g, "\n"), rejectUnauthorized: true }
+        : { rejectUnauthorized: false }
+      : undefined;
+
     globalThis.__cynbitPgPool = new Pool({
       connectionString,
       max: 5,
       idleTimeoutMillis: 15_000,
       connectionTimeoutMillis: 8_000,
-      ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+      ssl: sslConfig,
     });
   }
   return globalThis.__cynbitPgPool;

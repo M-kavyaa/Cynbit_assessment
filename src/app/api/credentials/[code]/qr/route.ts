@@ -14,9 +14,7 @@ export async function GET(
     return new Response("Invalid credential code", { status: 400 });
   }
 
-  const originFromReq = new URL(request.url).origin;
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ? getSiteUrl() : originFromReq;
+  const baseUrl = getSiteUrl();
   const targetUrl = `${baseUrl}/verify/${encodeURIComponent(parsed.data)}`;
 
   try {

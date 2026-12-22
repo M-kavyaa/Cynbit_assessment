@@ -47,13 +47,7 @@ export default async function VerifyCodePage({
   const parsed = credentialCodeSchema.safeParse(rawCode);
   const headerStore = await headers();
   const userAgent = headerStore.get("user-agent");
-  const host = headerStore.get("x-forwarded-host") || headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") || "http";
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim()
-    ? getSiteUrl()
-    : host
-    ? `${proto}://${host}`
-    : getSiteUrl();
+  const baseUrl = getSiteUrl();
 
   if (!parsed.success) {
     return (
