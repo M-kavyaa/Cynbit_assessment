@@ -1,87 +1,92 @@
-# Technical Report: Cynbit Credential Verification Portal Prototype
+# Technical Report — Cynbit Website Assessment
 
 **Candidate:** Kavya Mittal  
-**Role:** Full Stack Developer Intern — Technical Assessment  
-**Target Site Audited:** `https://cynbit.in/`  
-**Live Prototype:** `https://cynbitassessment-murex.vercel.app`  
+**Role:** Full Stack Developer Intern  
+**Audited Website:** `https://cynbit.in/` *(read-only audit; production site was not modified)*  
+**Independent Prototype:** `https://cynbitassessment-murex.vercel.app`  
 **Repository:** `https://github.com/M-kavyaa/Cynbit_assessment`  
-**Database:** Supabase PostgreSQL (connected via pooled TLS `DATABASE_URL`)  
-**Status:** Live independent prototype using fictional demonstration records (not connected to Cynbit's internal database or signing keys).
+**Full Audit Notes:** [`docs/CYNBIT_WEBSITE_AUDIT.md`](./docs/CYNBIT_WEBSITE_AUDIT.md)
 
 ---
 
-## 1. Problem Statement & Audit Context
+## 1. Original Audit Summary
 
-During a read-only user and developer audit of `https://cynbit.in/` ([`docs/CYNBIT_WEBSITE_AUDIT.md`](./docs/CYNBIT_WEBSITE_AUDIT.md)), we identified multiple functional, accessibility, SEO, and security opportunities. The highest-impact, verifiable defect was:
+Before writing any code, I reviewed `https://cynbit.in/` on desktop (`1440×900`) and mobile (`390×844`) along with SSR HTML, HTTP headers, `robots.txt`, `sitemap.xml`, and `llms.txt` (13 screenshots are saved in `docs/screenshots/`). I did not submit any production forms and did not have access to Cynbit's source code or backend.
 
-- **`https://cynbit.in/verify` returns HTTP 404** (`Node Not Found.`), even though `https://cynbit.in/llms.txt` explicitly advertises it as Cynbit's *"Tamper-proof, ISO 9001:2015 verified experience certificates and digital credentials"* portal.
-
-For a company operating paid **BitElevate** remote engineering internships, recruiters, colleges, and interns rely on public credential verification. Secondary quality gaps observed in the audit included nested `<main>` landmarks, unlabeled `/contact` inputs, `<a><button>` interactive nesting, duplicate `| Cynbit Technologies` `<title>` suffixes, missing canonical/security headers, and a mobile bottom bar overlapping hero CTAs and the open mobile drawer.
+The site runs on Next.js App Router behind `nginx/1.24.0 (Ubuntu)` with Tailwind CSS v4.2.4. The visual layout is clean overall, but the audit surfaced concrete defects across routing, functionality, accessibility, mobile layout, SEO, and HTTP headers.
 
 ---
 
-## 2. Solution Overview
+## 2. Why I Built `/verify` as the Main Improvement
 
-This repository delivers a focused, full-stack **Credential Verification Portal** addressing the broken `/verify` experience while naturally integrating semantic HTML, WCAG accessibility, mobile drawer hygiene, SEO metadata, and HTTP security headers:
+The assessment asks to identify **one** meaningful improvement and build it as a working prototype. I picked the certificate verification experience (`/verify`) because:
 
-1. **Public Verification (`/verify`, `/verify/[code]`):** Normalizes IDs, queries the backing store, recomputes the server-side `SHA-256` digest in constant time, logs the lookup outcome, and displays `VALID`, `REVOKED`, `EXPIRED`, `NOT FOUND`, or `INTEGRITY FAILED` with shareable permalinks, copy-link, print view, and SVG QR code (`/api/credentials/[code]/qr`).
-2. **Issuer Admin Console (`/admin`, `/admin/login`):** Protected single-admin workflow to sign in, issue new fictional credentials (generating `CYN-BE-YYYY-XXXXXX` codes + server-side hashes), search/filter by status, revoke credentials with a mandatory public reason via an accessible modal dialog, and inspect verification audit logs.
+1. **It is a verified broken link on a trust-critical flow.** `https://cynbit.in/llms.txt` lists `https://cynbit.in/verify` as the place to verify ISO 9001:2015 internship experience certificates, but visiting it returns **HTTP 404** (`docs/screenshots/verify-404-desktop.png`).
+2. **It fits Cynbit's business model.** Students, recruiters, and colleges evaluating BitElevate internships need a direct way to check whether a certificate ID is valid, revoked, or expired.
+3. **It exercises full-stack fundamentals cleanly.** A working verifier needs database modeling, server-side validation, integrity checking, QR generation, protected write actions (issue/revoke), and accessible error/loading states—without drifting into a full website redesign.
 
 ---
 
-## 3. Architecture & Stack Trade-Offs
+## 3. Audit Coverage: Prototype vs. Live `cynbit.in`
 
-| Layer | Choice | Rationale |
+Nothing in this repository edits `cynbit.in`. The table below separates patterns **demonstrated in my independent prototype** from issues that **remain open on `cynbit.in`**.
+
+| Original `cynbit.in` Finding (Evidence) | Prototype Status | Open on `cynbit.in`? |
 |---|---|---|
-| **App & API** | Next.js 15 (App Router, TypeScript) | Matches `cynbit.in`'s observable stack; unifies SSR metadata, UI, and API routes with zero separate backend/CORS boilerplate. |
-| **Styling** | Tailwind CSS v4 | Lean utility bundle; custom light teal/surface tokens maintain brand cohesion without copying Cynbit's proprietary logo SVG. |
-| **Database** | PostgreSQL (`pg`) with `db/schema.sql` | Directly compatible with Supabase Postgres or Neon via one `DATABASE_URL` env var—zero ORM codegen overhead. Falls back explicitly to `.data/demo-store.json` when `DATABASE_URL` is omitted locally. |
-| **Admin Auth** | Signed `HttpOnly` cookie (`scrypt` + `HMAC-SHA256`) | Simpler and more reliable than wiring full Supabase Auth OAuth/redirect flows for a single-admin prototype within the assessment deadline. Fails closed if env secrets are missing. |
-| **Integrity** | Node.js `crypto` (`SHA-256` + optional `HMAC-SHA256`) | Deterministic canonical payload (`v1`) over immutable issuance fields only—so revoking a certificate updates status without breaking proof of the original issuance hash. |
-| **Validation** | Zod | Shared server/client validation and ID normalization across all endpoints and forms. |
-| **QR Codes** | `qrcode` (SVG) | Crisp vector QR output with zero external third-party image dependencies. |
+| `/verify` returns HTTP 404 (`llms.txt`, `verify-404-desktop.png`) | Implemented `/verify` and `/verify/[code]` with DB persistence | Yes |
+| Nested `<main>` inside `<main>` on 6+ routes (SSR HTML) | Single `<main id="main-content">` per page | Yes |
+| `/contact`: 5 `<label>` tags missing `for`; inputs missing `id`/`aria-label` | All prototype inputs bound via `htmlFor`/`id`, `aria-describedby`, `role="alert"` | Yes |
+| 5 invalid `<a><button>` nestings on `/` (SSR HTML) | Replaced with styled `<Link>` (`0` nested buttons) | Yes |
+| No skip link; newsletter modal missing `role="dialog"` | Skip link added; drawer and revoke modal use `role="dialog"`, `aria-modal="true"`, `Escape` close | Yes |
+| Fixed mobile bottom bar overlaps `View work` CTA (`home-mobile-390.png`) | No floating bottom bar; full-opacity hero actions on initial render | Yes |
+| Mobile drawer clipped with double scrollbar (`home-mobile-menu-390.png`) | Full-viewport `h-dvh` drawer rendered outside `<header>` with body scroll lock | Yes |
+| Duplicate `\| Cynbit Technologies` `<title>` suffix; missing canonical on 10+ routes | Single suffix via `title.template`, canonicals, OG tags, `robots.txt`, `sitemap.xml` | Yes |
+| Missing HSTS, CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; exposed `X-Powered-By` | Headers configured in `next.config.ts`; `poweredByHeader: false` (CSP caveats noted below) | Yes |
+| Weak loading feedback on dynamic routes | Added `src/app/verify/[code]/loading.tsx` skeleton (`aria-busy`, screen-reader status) | Partially applicable |
 
-### Data Model (`db/schema.sql`)
-- **`credentials`:** `id` (UUID PK), `credential_code` (unique), `recipient_name`, `recipient_email` (never exposed publicly), `track`, `cohort`, `credential_type`, `issuer_name`, `issued_at`, `expires_at`, `status` (`VALID` | `REVOKED`), `revoked_at`, `revoked_reason`, `digest_sha256`, `hmac_signature`, `is_demo_record`, timestamps.
-- **`verification_logs`:** `id`, `credential_code`, `outcome` (`VALID` | `REVOKED` | `EXPIRED` | `NOT_FOUND` | `TAMPERED`), `checked_at`, truncated `user_agent`.
+### Remaining `cynbit.in` Issues (Recommended for Cynbit's Team)
 
----
+These issues were verified during the audit but intentionally left out of the prototype to keep scope focused:
 
-## 4. Security & Quality Controls
-
-- **HTTP Security Headers (`next.config.ts`):** `poweredByHeader: false`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security`, and `Content-Security-Policy`.
-- **Auth Hardening:** Salted `scrypt` password hashes (`npm run auth:hash`), `crypto.timingSafeEqual` for both password and HMAC verification, `HttpOnly` + `SameSite=Lax` + `Secure` (production) cookies, and `401` on all unauthenticated admin endpoints.
-- **Abuse & Data Hygiene:** Per-IP fixed-window rate limiting on `/api/credentials/[code]` (`30/min`) and `/api/auth/login` (`10/min`); public endpoint omits private `recipientEmail` and internal UUID; parameterized SQL prevents injection.
-- **Accessibility & SEO:** Single `<main id="main-content">` per page, skip-to-content link, zero `<a><button>` nesting, explicit `<label htmlFor>` + `aria-describedby` + `role="alert"`, accessible modal dialogs (`role="dialog"`, `aria-modal="true"`, `Escape` close), `robots.txt` + `sitemap.xml`, `noindex` on `/admin`, canonical URLs, and single `title.template` suffix.
-
----
-
-## 5. Testing & Verification Results
-
-- **Static & Unit Checks:**
-  - `npm run typecheck` (`tsc --noEmit`): passed with 0 errors.
-  - `npm test` (`tsx --test tests/core.test.ts`): **10/10 tests passing** covering canonical digest determinism, tamper detection, revocation integrity preservation, HMAC verification, expiry derivation, code format, `scrypt` hashing, session cookie signing/expiry/tampering, Zod schemas, and rate limiting.
-  - `npm run build` (Next.js `15.5.31`): succeeded cleanly (`103 kB` shared First Load JS; `/` `2.4 kB`, `/verify` `2.39 kB`, `/verify/[code]` `5.6 kB`, `/admin` `6.81 kB`).
-- **End-to-End API Smoke Tests (against local production build):**
-  - Security headers verified live on `/` (`X-Powered-By` absent; CSP, HSTS, `nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy` present).
-  - Public HTML semantics verified: `<main>x1`, `<a><button>x0`, single brand suffix in `<title>`, canonical tags present.
-  - Public endpoints verified: `VALID` (`200`), `REVOKED` (`200`), `EXPIRED` (`200`), `NOT_FOUND` (`404`), QR SVG (`200 image/svg+xml`).
-  - Authenticated lifecycle verified: unauthenticated `GET /api/admin/credentials` → `401`, wrong password → `401`, valid login → signed `HttpOnly` cookie, `POST` issue → `GET` verify `VALID` (`digestOk=true`, `hmacValid=true`) → `PATCH` revoke → `GET` verify `REVOKED` (digest still intact) → duplicate revoke → `409` → audit log updated.
-- **Live Production Smoke Test (`https://cynbitassessment-murex.vercel.app`):**
-  - `GET /api/health`: `{"ok":true,"storageMode":"postgres","dbConnected":true,"authConfigured":true}`.
-  - Live Supabase PostgreSQL lookups verified: `VALID` (`200`, `digestMatches: true`, `hmacValid: true`), `REVOKED` (`200`, integrity preserved), `EXPIRED` (`200`), `NOT_FOUND` (`404`), QR SVG (`200 image/svg+xml`).
-  - Live security headers verified (CSP, HSTS, `nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`; `X-Powered-By` absent).
-  - Authenticated `/api/admin/credentials` verified (`401` unauthenticated; `200` after login with signed `HttpOnly` `Secure` cookie; `total=5`, `valid=3`, `revoked=1`, `expired=1`, live audit log counter incrementing).
-- **Browser Visual QA (`1440×900` & `390×844`):**
-  - Verified clean hero layout, demo lookup chips, `VALID`/`REVOKED` cards, QR rendering, `/admin/login` label bindings, and zero mobile CTA overlap.
-  - **Defect caught & fixed during QA:** `<header>`'s `backdrop-blur` created a CSS containing block trapping the fixed mobile drawer to header height (~`109px`). Fixed by rendering the mobile drawer outside `<header>` with `h-dvh`, squared the QR container (`aspect-square max-w-none`), and set `prefetch={false}` on protected `/admin` links to avoid aborted unauthenticated RSC prefetches.
+- **`/case-studies` filters:** Clicking `Software Dev`, `Cloud Strategy`, and `Digital Marketing` left all 13 cards unchanged in DOM.
+- **`/blog` pagination:** Page 1 links `Previous Page` to `/blog?page=0`, which shows an empty state with no pagination links to navigate back.
+- **Content & contact inconsistencies:** `"Unheared Stories"` typo in `/diaries` `<h1>`; `", Our architects"` typo on `/contact`; three different emails across `llms.txt`/JSON-LD (`contact@`), footer (`opportunities@`), and `/contact` (`opportunities@`, `support@`).
+- **Empty/missing headings & links:** 3 empty `<a href="">` anchors in `/team` hydrated DOM; empty initial `<h1>` on `/diaries/attendance-chase`; abstract wireframe visual on `/products`.
+- **Assets & performance:** Newsletter modal requests `w=3840&q=75` via `/_next/image` for `28.8×28.8px` `pravatar.cc` avatars (one rendered blank); `225.9 KB` raw Tailwind CSS (`31.1 KB` gz); `112.6 KB` raw `polyfills` chunk; `gzip` only (no Brotli); single-sample `1.31s` TTFB on `/` despite `x-nextjs-cache: HIT`. Core Web Vitals (`LCP`, `CLS`, `INP`) were not measurable inside the browser sandbox and should be measured directly via local Chrome Lighthouse.
 
 ---
 
-## 6. Limitations & Production Readiness Notes
+## 4. Implementation & Technical Choices
 
-- **Demo Scope:** Uses fictional records only. Connecting to real Cynbit credentials requires migrating Cynbit's authoritative database records and issuing keys into the schema contract (`db/schema.sql`) and removing the demo disclaimer banner.
-- **In-Memory Rate Limiter:** Effective for single-instance demos; multi-region Vercel serverless production should replace `src/lib/rate-limit.ts` with Redis / Upstash.
-- **Single-Admin Auth vs. RBAC:** Uses one configured admin credential for assessment simplicity. Production should add role-based multi-user accounts (e.g., Supabase Auth / SSO + MFA), issuer audit attribution, and rotating signing keys (`kid` versioning).
-- **Local Fallback Store:** `.data/demo-store.json` is intended solely for local evaluation; serverless deployments **must** set `DATABASE_URL` (Supabase/Neon Postgres) for durable persistence across cold starts.
-- **PDF Certificate Generation:** Print-friendly CSS is provided; server-rendered signed PDF downloads and W3C Verifiable Credential JSON-LD exports are natural next enhancements.
+- **Framework:** Next.js 15 (App Router, TypeScript) + Tailwind CSS v4. Matches `cynbit.in`'s observable stack and keeps pages, SSR metadata, and API routes in one repo.
+- **Database (`pg` + `db/schema.sql`):** Connected to Supabase PostgreSQL via pooled URI (`DATABASE_URL`). Using `pg` with parameterized SQL keeps queries transparent and avoids ORM codegen overhead. Two tables are used:
+  - `credentials`: issuance fields, unique `credential_code`, private `recipient_email` (never returned publicly), lifecycle `status` (`VALID` | `REVOKED`), `revoked_at`, `revoked_reason`, `digest_sha256`, optional `hmac_signature`.
+  - `verification_logs`: `credential_code`, `outcome` (`VALID` | `REVOKED` | `EXPIRED` | `NOT_FOUND` | `TAMPERED`), `checked_at`, truncated `user_agent`.
+- **Local fallback:** When `DATABASE_URL` is omitted locally, `src/lib/store.ts` stores fictional records in `.data/demo-store.json`. On Vercel, `DATABASE_URL` points to Supabase Postgres (`storageMode: "postgres"`).
+- **Integrity checking (`src/lib/crypto.ts`):** Builds a deterministic JSON payload (`v: 1`) from immutable issuance fields (`credentialCode`, `recipientName`, `track`, `cohort`, `credentialType`, `issuerName`, `issuedAt`, `expiresAt`) and computes its `SHA-256` hex digest (plus optional `HMAC-SHA256` when `CREDENTIAL_SIGNING_SECRET` is set). Revocation fields are excluded so revoking a certificate keeps proof of the original issued payload intact.
+- **Auth (`src/lib/auth.ts`):** Single-admin login instead of full Supabase Auth to avoid unnecessary OAuth/redirect/RLS setup for one demo issuer. Uses salted `scrypt` password hashes (`scripts/hash-password.mjs`), `crypto.timingSafeEqual`, and HMAC-signed `HttpOnly`, `SameSite=Lax`, `Secure` (in production) session cookies. Fails closed if env vars are unset.
+- **QR & canonical URLs:** `qrcode` renders inline SVG at `/api/credentials/[code]/qr`. Both the QR endpoint and `/verify/[code]` now use `getSiteUrl()` (`NEXT_PUBLIC_SITE_URL`, then Vercel's `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`, then `http://localhost:3000`) instead of trusting raw `x-forwarded-host` / `x-forwarded-proto` headers.
+
+---
+
+## 5. Honest Security & Engineering Limitations
+
+I avoided claiming features are "production-ready" where shortcuts exist for prototype scope:
+
+- **SHA-256 scope:** Recomputing the digest catches direct edits to credential rows inside the database, *not* a compromised app server or attacker who holds `CREDENTIAL_SIGNING_SECRET`.
+- **Content Security Policy:** `'unsafe-eval'` is now omitted in production builds (enabled only in dev). `'unsafe-inline'` remains in `script-src` because Next.js static prerendering emits inline hydration scripts; removing it requires per-request nonce middleware, which trades away static prerendering.
+- **PostgreSQL TLS verification:** Testing strict `rejectUnauthorized: true` against Supabase's session pooler from Node failed with `SELF_SIGNED_CERT_IN_CHAIN` (the pooler chain is not in Node's default CA bundle). Rather than break the live connection, `src/lib/store.ts` now enables strict TLS verification automatically when `DATABASE_SSL_CA` is provided, and falls back to `rejectUnauthorized: false` otherwise. For production, supply Supabase's CA certificate via `DATABASE_SSL_CA`.
+- **Rate limiting:** `src/lib/rate-limit.ts` uses an in-memory `Map`, which resets on serverless cold starts and is not shared across Vercel instances. Production should use Redis / Upstash.
+- **SSR lookup logging:** Visiting `/verify/[code]` logs a row in `verification_logs`, so browser refreshes and crawler visits also increment the lookup count.
+- **Admin UI structure:** `src/components/AdminDashboard.tsx` handles issuing, filtering, revoking, and audit display in one client file. For a larger team codebase, splitting each section into separate components would be cleaner.
+- **Single-admin auth:** Production should move to multi-user RBAC (e.g., Supabase Auth or SSO + MFA), per-issuer attribution, and key rotation.
+
+---
+
+## 6. Verification & Testing
+
+- **TypeScript & unit tests:** `npm run typecheck` passes with 0 errors; `npm test` runs 10 unit tests (`tests/core.test.ts`) covering canonical hashing, tamper detection, revocation integrity preservation, HMAC validation, expiry checks, code format, `scrypt` hashing, session token tampering/expiry, Zod schemas, and rate limiting.
+- **Production build:** `npm run build` succeeds cleanly (Next.js `15.5.31`).
+- **API & auth smoke checks:** Verified locally and on `https://cynbitassessment-murex.vercel.app` (`GET /api/health` returning `storageMode: "postgres"`, `VALID`/`REVOKED`/`EXPIRED`/`NOT_FOUND` statuses, QR SVG output, unauthenticated `401`, login cookie flags, issue → verify → revoke → duplicate revoke `409` → audit log persistence, and response headers including CSP without `'unsafe-eval'`).
+- **Browser checks (`1440×900` & `390×844`):** Caught and fixed a real CSS bug in the first QA pass where `<header>`'s `backdrop-blur` trapped the `fixed` mobile drawer at header height (~`109px`); verified the drawer now covers the full `390×844` viewport cleanly. Also squared the QR code (`180×180px`) and tightened its `<aside>` with `self-start` to remove excess vertical whitespace.
+- **Lighthouse:** Recorded separately below once executed against the deployed prototype (or noted if unavailable in this environment).
