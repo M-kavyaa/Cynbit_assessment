@@ -36,76 +36,69 @@ export function SiteHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border-subtle bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-      {/* Explicit independent prototype disclaimer bar */}
-      <div className="border-b border-[#eedca8] bg-[#fdf6e2] px-4 py-1.5 text-center text-xs font-medium text-[#5c3d00]">
-        Independent assessment prototype using fictional demo records — not connected to Cynbit&apos;s internal database.
-      </div>
+        <div className="border-b border-[#eedca8] bg-[#fdf6e2] px-4 py-1.5 text-center text-xs font-medium text-[#5c3d00]">
+          Assessment prototype using fictional records — not connected to Cynbit&apos;s live database.
+        </div>
 
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2.5 rounded-lg text-ink transition-opacity hover:opacity-85"
-          aria-label="Cynbit Verify Prototype Home"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-sm font-bold tracking-tight text-ink">
-              Cynbit <span className="text-brand">Verify</span>
-            </span>
-            <span className="text-[11px] font-medium text-ink-muted">
-              Credential Prototype
-            </span>
-          </span>
-        </Link>
-
-        {/* Desktop navigation */}
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((link) => {
-            const isActive =
-              link.href === "/"
-                ? pathname === "/"
-                : pathname === link.href || pathname.startsWith(`${link.href}/`);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                prefetch={link.href === "/admin" ? false : undefined}
-                aria-current={isActive ? "page" : undefined}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-brand-soft text-brand font-semibold"
-                    : "text-ink-muted hover:bg-surface-muted hover:text-ink"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
-            href="/verify"
-            className="ml-2 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+            href="/"
+            className="inline-flex items-center gap-2.5 rounded-lg text-ink transition-opacity hover:opacity-85"
+            aria-label="Cynbit Verify Prototype Home"
           >
-            Check ID
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="flex flex-col leading-tight">
+              <span className="text-sm font-bold tracking-tight text-ink">
+                Cynbit <span className="text-brand">Verify</span>
+              </span>
+              <span className="text-[11px] font-medium text-ink-muted">
+                Demo Prototype
+              </span>
+            </span>
           </Link>
-        </nav>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setMenuOpen((prev) => !prev)}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-nav-drawer"
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle bg-white text-ink transition-colors hover:bg-surface-muted md:hidden"
-        >
-          {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-        </button>
-      </div>
+          {/* Desktop navigation */}
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+            {NAV_LINKS.map((link) => {
+              const isActive =
+                link.href === "/"
+                  ? pathname === "/"
+                  : pathname === link.href || pathname.startsWith(`${link.href}/`);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  prefetch={link.href === "/admin" ? false : undefined}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-brand-soft text-brand font-semibold"
+                      : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Mobile menu button */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle bg-white text-ink transition-colors hover:bg-surface-muted md:hidden"
+          >
+            {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
       </header>
 
-      {/* Mobile navigation drawer rendered outside <header> so backdrop-blur cannot trap fixed positioning */}
+      {/* Rendered outside <header> so backdrop-blur does not trap fixed positioning */}
       {menuOpen && (
         <div
           id="mobile-nav-drawer"
@@ -157,7 +150,7 @@ export function SiteHeader() {
               })}
             </ul>
             <p className="mt-8 rounded-2xl border border-[#eedca8] bg-[#fdf6e2] p-4 text-xs leading-relaxed text-[#5c3d00]">
-              Independent assessment prototype using fictional demonstration records. Cannot verify real Cynbit-issued certificates.
+              Independent assessment prototype using fictional records. Cannot verify real Cynbit-issued certificates.
             </p>
           </nav>
         </div>

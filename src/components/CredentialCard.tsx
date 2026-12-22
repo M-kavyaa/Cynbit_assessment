@@ -121,7 +121,7 @@ export function CredentialCard({
       </div>
 
       {/* Main credential details */}
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_244px]">
+      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_236px] lg:items-start">
         <div className="space-y-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-brand">
@@ -220,7 +220,7 @@ export function CredentialCard({
                     : "SHA-256 digest mismatch detected"}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  Recomputed from canonical issuance payload (v1) on every verification request.
+                  Recomputed from the canonical issuance payload (v1) on each lookup.
                   {cred.hmacPresent && cred.integrity.hmacValid !== null && (
                     <> HMAC signature: {cred.integrity.hmacValid ? "valid" : "invalid"}.</>
                   )}
@@ -266,7 +266,7 @@ export function CredentialCard({
         </div>
 
         {/* QR Code column */}
-        <aside className="flex flex-col items-center justify-start rounded-2xl border border-border-subtle bg-surface p-4 text-center">
+        <aside className="flex flex-col items-center self-start rounded-2xl border border-border-subtle bg-surface p-4 text-center">
           <div className="shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-white p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
