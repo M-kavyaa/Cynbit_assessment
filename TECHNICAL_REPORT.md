@@ -3,8 +3,10 @@
 **Candidate:** Kavya Mittal  
 **Role:** Full Stack Developer Intern — Technical Assessment  
 **Target Site Audited:** `https://cynbit.in/`  
+**Live Prototype:** `https://cynbitassessment-murex.vercel.app`  
 **Repository:** `https://github.com/M-kavyaa/Cynbit_assessment`  
-**Status:** Independent prototype using fictional demonstration records (not connected to Cynbit's internal database or signing keys).
+**Database:** Supabase PostgreSQL (connected via pooled TLS `DATABASE_URL`)  
+**Status:** Live independent prototype using fictional demonstration records (not connected to Cynbit's internal database or signing keys).
 
 ---
 
@@ -65,6 +67,11 @@ This repository delivers a focused, full-stack **Credential Verification Portal*
   - Public HTML semantics verified: `<main>x1`, `<a><button>x0`, single brand suffix in `<title>`, canonical tags present.
   - Public endpoints verified: `VALID` (`200`), `REVOKED` (`200`), `EXPIRED` (`200`), `NOT_FOUND` (`404`), QR SVG (`200 image/svg+xml`).
   - Authenticated lifecycle verified: unauthenticated `GET /api/admin/credentials` → `401`, wrong password → `401`, valid login → signed `HttpOnly` cookie, `POST` issue → `GET` verify `VALID` (`digestOk=true`, `hmacValid=true`) → `PATCH` revoke → `GET` verify `REVOKED` (digest still intact) → duplicate revoke → `409` → audit log updated.
+- **Live Production Smoke Test (`https://cynbitassessment-murex.vercel.app`):**
+  - `GET /api/health`: `{"ok":true,"storageMode":"postgres","dbConnected":true,"authConfigured":true}`.
+  - Live Supabase PostgreSQL lookups verified: `VALID` (`200`, `digestMatches: true`, `hmacValid: true`), `REVOKED` (`200`, integrity preserved), `EXPIRED` (`200`), `NOT_FOUND` (`404`), QR SVG (`200 image/svg+xml`).
+  - Live security headers verified (CSP, HSTS, `nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`; `X-Powered-By` absent).
+  - Authenticated `/api/admin/credentials` verified (`401` unauthenticated; `200` after login with signed `HttpOnly` `Secure` cookie; `total=5`, `valid=3`, `revoked=1`, `expired=1`, live audit log counter incrementing).
 - **Browser Visual QA (`1440×900` & `390×844`):**
   - Verified clean hero layout, demo lookup chips, `VALID`/`REVOKED` cards, QR rendering, `/admin/login` label bindings, and zero mobile CTA overlap.
   - **Defect caught & fixed during QA:** `<header>`'s `backdrop-blur` created a CSS containing block trapping the fixed mobile drawer to header height (~`109px`). Fixed by rendering the mobile drawer outside `<header>` with `h-dvh`, squared the QR container (`aspect-square max-w-none`), and set `prefetch={false}` on protected `/admin` links to avoid aborted unauthenticated RSC prefetches.

@@ -2,6 +2,10 @@
 
 An independent **Full Stack Developer Intern** technical assessment prototype built for Cynbit Technologies' *"Improve Cynbit's Website"* challenge.
 
+- **Live Demo:** https://cynbitassessment-murex.vercel.app
+- **Verification Page:** https://cynbitassessment-murex.vercel.app/verify
+- **GitHub Repository:** https://github.com/M-kavyaa/Cynbit_assessment
+
 > **Disclaimer:** This is an independent demonstration prototype using **fictional sample records**. It does not connect to Cynbit Technologies' internal databases or signing keys and cannot verify real Cynbit-issued certificates.
 
 ## Why This Feature?
