@@ -35,6 +35,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Emit blocking <head> metadata for crawlers and Lighthouse so dynamic routes
+  // keep <meta name="description"> and canonical links inside <head>.
+  htmlLimitedBots: /Googlebot|Bingbot|Slurp|DuckDuckBot|Lighthouse|Chrome-Lighthouse|Twitterbot|facebookexternalhit|LinkedInBot/i,
   async headers() {
     return [
       {
