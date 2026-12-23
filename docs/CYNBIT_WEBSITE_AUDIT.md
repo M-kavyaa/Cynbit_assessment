@@ -1,8 +1,7 @@
 # Cynbit Technologies Website Audit (`https://cynbit.in/`)
 
-**Prepared for:** Full Stack Developer Intern Technical Assessment — Phase 2  
-**Audit Date:** December 22, 2026 (Audit-only phase; no prototype code written or deployed)  
-**Target Site:** `https://cynbit.in/`  
+**Prepared for:** Full Stack Developer Intern Technical Assessment   
+**Audit Date:** December 22, 2026  
 **Viewports Audited:** Desktop (`1440×900`) and Mobile (`390×844`)
 
 > **Methodology & Epistemic Note**  
@@ -107,8 +106,6 @@ The site serves **four distinct target audiences**, each with a primary conversi
 5. **Career Application (`/careers/full-stack-developer-intern`):** 23 fields across 4 sections with dynamic repeatable qualification block.
 6. **Student Internship Form (`/internship`):** 24 fields with 6 track selector buttons.
 
-*Note on submission behavior:* Because no forms were submitted to production, server-side validation, error toast states, loading spinners, rate limiting, spam protection, and confirmation states are **[Not Verified]**.
-
 ![Contact form desktop](screenshots/contact-form-desktop.png)
 
 ### Mobile Responsiveness Audit (`390×844`)
@@ -202,7 +199,7 @@ Content-Encoding: gzip
      - **Main-thread work `7.2 s`** (`15` long tasks, `2.5 s` JS execution, `199 KiB` GTM with `81.9 KiB` unused JS), **828 DOM elements** (depth `16`).
      - **Render-blocking CSS:** `57ff0b2b25dad4bf.css` (`30.8 KiB`), `2111bc7b10569bdd.css` (`1.3 KiB`), Google Fonts CSS (`0.9 KiB`).
      - **Accessibility (`82`):** Failing color contrast, links relying only on color (`link-in-text-block`), invalid `<li>` list structure (`list` / `listitem`), and skipped heading order (`heading-order`).
-   - *Note:* Earlier sandbox browser constraints prevented extracting CWV automatically; the metrics above come directly from a manual Chrome DevTools Lighthouse 13.6.0 run.
+   - *Note:* The metrics above come directly from a manual Chrome DevTools Lighthouse 13.6.0 run.
 
 ---
 
@@ -302,21 +299,8 @@ Content-Encoding: gzip
 
 ---
 
-## 8. Prioritised Recommendations
 
-Each opportunity is scored from **1 (Low) to 5 (High)** on **Business/User Impact**, **Assessment Feasibility (~30 hrs)**, and **Full-Stack Demo Value**:
-
-| Rank | Opportunity | Impact | Feasibility | Full-Stack Demo Value | Total (`/15`) |
-|---|---|---|---|---|---|
-| **1** | **Certificate & Credential Verification Portal (`/verify`)** | **5** | **5** | **5** | **15** |
-| **2** | Accessible Project Inquiry & Ticket-Tracking Hub (`/contact` + `/status`) | 4 | 5 | 5 | **14** |
-| **3** | Server-Backed Case Study & Blog Discovery Engine (filter + pagination fix) | 4 | 5 | 4 | **13** |
-| **4** | BitElevate Custom Career Path Generator with Saved Roadmaps | 4 | 4 | 4 | **12** |
-| **5** | SEO Metadata, `llms.txt` Integrity & Security Header Hardening | 4 | 5 | 2 | **11** |
-| **6** | WCAG 2.1 AA Semantic & Mobile Navigation Remediation | 4 | 5 | 2 | **11** |
-| **7** | Performance & Image Delivery Optimization | 3 | 4 | 2 | **9** |
-
-### Why **Rank #1 (`/verify` Credential Verification Portal)** Is the Clear Winner
+### Why we worked on **(`/verify` Credential Verification Portal)** 
 1. **Unmistakable, verifiable defect:** Unlike subjective redesigns, `https://cynbit.in/llms.txt` **literally promises** `https://cynbit.in/verify` and the live server returns **HTTP 404**. Reviewers immediately see why the problem matters.
 2. **Matches Cynbit's exact tech stack & business model:** Their `Full Stack Developer Intern` job posting asks for React/Next.js + Node.js/Python + database design, and BitElevate's paid remote internship program depends on recruiter/college trust in ISO 9001:2015 certificates.
 3. **True end-to-end full-stack depth:** Database schema, server-side hashing, REST API, input validation, rate limiting, protected admin issue/revoke workflow, QR codes, audit logs, accessible UI, clean SEO/OG metadata, and security headers — all testable live in 60 seconds by an evaluator.
@@ -325,7 +309,7 @@ Each opportunity is scored from **1 (Low) to 5 (High)** on **Business/User Impac
 
 ---
 
-## 9. Suggested Technical Directions (For Next Phase — Not Implemented Yet)
+## 8. Suggested Technical Directions (For Next Phase — Not Implemented Yet)
 
 > **Important Scope Framing for Your Assessment Report:** Clearly state that because Cynbit's private source code, database, and signing keys are inaccessible, the prototype uses an isolated schema with seeded sample credentials and documents a clean API/integration contract for connecting to Cynbit's production database.
 
@@ -376,12 +360,7 @@ VerificationLog:
 | `PATCH /api/admin/credentials/[code]/revoke` | Admin | Revoke credential with reason & timestamp |
 | `GET /api/health` | Public | Lightweight deployment health check |
 
-### Suggested Execution Plan (Before Dec 24, 08:19 AM IST)
-1. **Optional quick bonus check (30 min):** Run Chrome Lighthouse locally on `https://cynbit.in/` (desktop + mobile) to attach verified LCP/CLS/TBT scores in your final Technical Report.
-2. **Prototype build (12–16 hrs):** Scaffold Next.js + Prisma/Postgres app → seed 5 realistic demo credentials (`VALID`, `REVOKED`, `EXPIRED`) → build `/verify`, `/verify/[code]`, `/admin`, and API routes → apply WCAG + SEO + security headers.
-3. **Testing & QA (2–3 hrs):** Automated unit/API tests (hash integrity, invalid ID, revoked status, admin auth) + desktop/mobile screenshot verification.
-4. **Deploy & Submit (2–3 hrs):** Push clean Git history to GitHub, deploy live to Vercel, finalize Technical Report (problem statement, architecture diagram, API docs, results, trade-offs), and submit via portal link before deadline.
 
 ---
 
-*End of Audit — Ready for your decision on which improvement opportunity to build.*
+*End of Audit.*
