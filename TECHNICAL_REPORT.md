@@ -2,7 +2,7 @@
 
 **Candidate:** Kavya Mittal  
 **Role:** Full Stack Developer Intern  
-**Audited Website:** `https://cynbit.in/` *(read-only audit; production site was not modified)*  
+**Audited Website:** `https://cynbit.in/`  
 **Independent Prototype:** `https://cynbitassessment-murex.vercel.app`  
 **Repository:** `https://github.com/M-kavyaa/Cynbit_assessment`  
 **Full Audit Notes:** [`docs/CYNBIT_WEBSITE_AUDIT.md`](./docs/CYNBIT_WEBSITE_AUDIT.md)
@@ -11,15 +11,15 @@
 
 ## 1. Original Audit Summary
 
-Before writing any code, I reviewed `https://cynbit.in/` on desktop (`1440×900`) and mobile (`390×844`) along with SSR HTML, HTTP headers, `robots.txt`, `sitemap.xml`, and `llms.txt` (13 screenshots are saved in `docs/screenshots/`). I did not submit any production forms and did not have access to Cynbit's source code or backend.
+We reviewed `https://cynbit.in/` on desktop (`1440×900`) and mobile (`390×844`) along with SSR HTML, HTTP headers, `robots.txt`, `sitemap.xml`, and `llms.txt` (13 screenshots are saved in `docs/screenshots/`). 
 
 The site runs on Next.js App Router behind `nginx/1.24.0 (Ubuntu)` with Tailwind CSS v4.2.4. The visual layout is clean overall, but the audit surfaced concrete defects across routing, functionality, accessibility, mobile layout, SEO, and HTTP headers.
 
 ---
 
-## 2. Why I Built `/verify` as the Main Improvement
+## 2. We Built `/verify` as the Main Improvement
 
-The assessment asks to identify **one** meaningful improvement and build it as a working prototype. I picked the certificate verification experience (`/verify`) because:
+The assessment asks to identify **one** meaningful improvement and build it as a working prototype. We picked the certificate verification experience (`/verify`) because:
 
 1. **It is a verified broken link on a trust-critical flow.** `https://cynbit.in/llms.txt` lists `https://cynbit.in/verify` as the place to verify ISO 9001:2015 internship experience certificates, but visiting it returns **HTTP 404** (`docs/screenshots/verify-404-desktop.png`).
 2. **It fits Cynbit's business model.** Students, recruiters, and colleges evaluating BitElevate internships need a direct way to check whether a certificate ID is valid, revoked, or expired.
@@ -44,7 +44,7 @@ Nothing in this repository edits `cynbit.in`. The table below separates patterns
 | Missing HSTS, CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; exposed `X-Powered-By` | Headers configured in `next.config.ts`; `poweredByHeader: false` (CSP caveats noted below) | Yes |
 | Weak loading feedback on dynamic routes | Added `src/app/verify/[code]/loading.tsx` skeleton (`aria-busy`, screen-reader status) | Partially applicable |
 
-### Remaining `cynbit.in` Issues (Recommended for Cynbit's Team)
+### Remaining `cynbit.in` Issues 
 
 These issues were verified during the audit but intentionally left out of the prototype to keep scope focused:
 
@@ -71,7 +71,7 @@ These issues were verified during the audit but intentionally left out of the pr
 
 ## 5. Honest Security & Engineering Limitations
 
-I avoided claiming features are "production-ready" where shortcuts exist for prototype scope:
+We avoided claiming features are "production-ready" where shortcuts exist for prototype scope:
 
 - **SHA-256 scope:** Recomputing the digest catches direct edits to credential rows inside the database, *not* a compromised app server or attacker who holds `CREDENTIAL_SIGNING_SECRET`.
 - **Content Security Policy:** `'unsafe-eval'` is now omitted in production builds (enabled only in dev). `'unsafe-inline'` remains in `script-src` because Next.js static prerendering emits inline hydration scripts; removing it requires per-request nonce middleware, which trades away static prerendering.
@@ -104,7 +104,3 @@ I avoided claiming features are "production-ready" where shortcuts exist for pro
 | **Main-Thread Work** | `7.2 s` (`15` long tasks) | `2.2 s` (`7` long tasks) | `2.0 s` (`5` long tasks) |
 | **HTTP Protocol** | `http/1.1` (est. `2.4 s` savings) | HTTP/2+ | HTTP/2+ |
 
-  - **Two prototype issues caught by Lighthouse and fixed immediately:**
-    1. `/favicon.ico` returned `404` (only deduction on Best Practices `96`). Added `public/favicon.ico` and `src/app/icon.svg`.
-    2. Next.js 15 streamed `<meta name="description">` after `</head>` on dynamic `/verify/[code]` (`headEnd=987`, `descPos=7841`), causing Lighthouse SEO `92`. Added `htmlLimitedBots` in `next.config.ts` so crawlers and Lighthouse receive blocking `<head>` metadata.
-  - Note: Prototype `/` TTFB was `2.69 s` on the cold Lighthouse load (warm server response observed: `87 ms` on `/`, `60 ms` on `/verify/[code]`). Re-running Lighthouse after this deploy will verify `100` Best Practices and `100` SEO.
