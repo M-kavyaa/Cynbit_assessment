@@ -52,7 +52,7 @@ These issues were verified during the audit but intentionally left out of the pr
 - **`/blog` pagination:** Page 1 links `Previous Page` to `/blog?page=0`, which shows an empty state with no pagination links to navigate back.
 - **Content & contact inconsistencies:** `"Unheared Stories"` typo in `/diaries` `<h1>`; `", Our architects"` typo on `/contact`; three different emails across `llms.txt`/JSON-LD (`contact@`), footer (`opportunities@`), and `/contact` (`opportunities@`, `support@`).
 - **Empty/missing headings & links:** 3 empty `<a href="">` anchors in `/team` hydrated DOM; empty initial `<h1>` on `/diaries/attendance-chase`; abstract wireframe visual on `/products`.
-- **Assets & performance:** Newsletter modal requests `w=3840&q=75` via `/_next/image` for `28.8×28.8px` `pravatar.cc` avatars (one rendered blank); `225.9 KB` raw Tailwind CSS (`31.1 KB` gz); `112.6 KB` raw `polyfills` chunk; `gzip` only (no Brotli); single-sample `1.31s` TTFB on `/` despite `x-nextjs-cache: HIT`. Core Web Vitals (`LCP`, `CLS`, `INP`) were not measurable inside the browser sandbox and should be measured directly via local Chrome Lighthouse.
+- **Assets & performance:** Newsletter modal requests `w=3840&q=75` via `/_next/image` for `28.8×28.8px` `pravatar.cc` avatars (one rendered blank); `225.9 KB` raw Tailwind CSS (`31.1 KB` gz); `112.6 KB` raw `polyfills` chunk; `gzip` only (no Brotli). Mobile Lighthouse 13.6.0 (Slow 4G, Dec 23, 2026) measured **Performance `43`**, **LCP `12.8 s`**, **TBT `1,360 ms`**, **Speed Index `6.3 s`**, **Accessibility `82`** (color contrast, link-in-text-block, list structure, heading order), and flagged **`Material Symbols Outlined` at `1,119.9 KiB`** (66% of the `1,698 KiB` payload), **`HTTP/1.1`** across all requests (estimated `2.4 s` savings from HTTP/2 or HTTP/3), **828 DOM elements**, and **missing CSP, HSTS, COOP, and clickjacking headers**.
 
 ---
 
@@ -89,4 +89,22 @@ I avoided claiming features are "production-ready" where shortcuts exist for pro
 - **Production build:** `npm run build` succeeds cleanly (Next.js `15.5.31`).
 - **API & auth smoke checks:** Verified locally and on `https://cynbitassessment-murex.vercel.app` (`GET /api/health` returning `storageMode: "postgres"`, `VALID`/`REVOKED`/`EXPIRED`/`NOT_FOUND` statuses, QR SVG output, unauthenticated `401`, login cookie flags, issue → verify → revoke → duplicate revoke `409` → audit log persistence, and response headers including CSP without `'unsafe-eval'`).
 - **Browser checks (`1440×900` & `390×844`):** Caught and fixed a real CSS bug in the first QA pass where `<header>`'s `backdrop-blur` trapped the `fixed` mobile drawer at header height (~`109px`); verified the drawer now covers the full `390×844` viewport cleanly. Also squared the QR code (`180×180px`) and tightened its `<aside>` with `self-start` to remove excess vertical whitespace.
-- **Lighthouse:** Not executed in this session (first-run `npx lighthouse` download stalled). Can be run directly in Chrome DevTools → Lighthouse against `https://cynbitassessment-murex.vercel.app` and `https://cynbit.in/` for side-by-side scores.
+- **Lighthouse (Mobile, Lighthouse 13.6.0, Slow 4G throttling, Dec 23, 2026):**
+
+| Metric | `cynbit.in` (`/`) | Prototype (`/`) | Prototype (`/verify/CYN-BE-2026-DEMO01`) |
+|---|---|---|---|
+| **Performance** | **43** | **82** | **87** |
+| **Accessibility** | **82** | **100** | **100** |
+| **Best Practices** | **100** *(warns: no CSP/HSTS/XFO/COOP)* | **96** *(fixed below)* | **96** *(fixed below)* |
+| **SEO** | **100** *(`rel=canonical` N/A)* | **100** | **92** *(fixed below)* |
+| **FCP / LCP** | `2.1 s` / `12.8 s` | `1.4 s` / `1.4 s` | `1.0 s` / `1.0 s` |
+| **TBT / CLS / SI** | `1,360 ms` / `0.009` / `6.3 s` | `520 ms` / `0` / `5.4 s` | `500 ms` / `0` / `2.3 s` |
+| **Total Payload** | `1,698 KiB` (`1,120 KiB` icon font) | `179 KiB` | `198 KiB` |
+| **DOM Elements** | `828` (depth `16`) | `128` (depth `11`) | `157` (depth `12`) |
+| **Main-Thread Work** | `7.2 s` (`15` long tasks) | `2.2 s` (`7` long tasks) | `2.0 s` (`5` long tasks) |
+| **HTTP Protocol** | `http/1.1` (est. `2.4 s` savings) | HTTP/2+ | HTTP/2+ |
+
+  - **Two prototype issues caught by Lighthouse and fixed immediately:**
+    1. `/favicon.ico` returned `404` (only deduction on Best Practices `96`). Added `public/favicon.ico` and `src/app/icon.svg`.
+    2. Next.js 15 streamed `<meta name="description">` after `</head>` on dynamic `/verify/[code]` (`headEnd=987`, `descPos=7841`), causing Lighthouse SEO `92`. Added `htmlLimitedBots` in `next.config.ts` so crawlers and Lighthouse receive blocking `<head>` metadata.
+  - Note: Prototype `/` TTFB was `2.69 s` on the cold Lighthouse load (warm server response observed: `87 ms` on `/`, `60 ms` on `/verify/[code]`). Re-running Lighthouse after this deploy will verify `100` Best Practices and `100` SEO.

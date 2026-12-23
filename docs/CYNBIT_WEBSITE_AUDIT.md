@@ -193,7 +193,16 @@ Content-Encoding: gzip
 2. **[Verified] Large Raw CSS & Polyfill Weight:** `225.9 KB` raw CSS (`30.4 KB` gz) is substantial for a marketing site and requires parse/style calculation overhead on mobile CPUs; `polyfills-*.js` alone adds `112.6 KB` raw (`38.7 KB` gz) to every initial load.
 3. **[Verified] Elevated Single-Sample TTFB:** Passive `curl.exe` requests from the audit machine measured `1.314s` TTFB (gzip) / `2.130s` (uncompressed) for `/` despite `x-nextjs-cache: HIT`. *(Single-sample measurement; subject to client-to-origin geography and network latency — **[Hypothesis]** lack of CDN edge caching in front of single-region nginx origin).*
 4. **[Verified] Initial Browser Load Wait & Aborted RSC Prefetches:** Default browser `page.goto` (`load` event) timed out at `10,000ms` (relying on `domcontentloaded` succeeded). Three automatic Next.js RSC prefetch requests (`?_rsc=...`) aborted (`net::ERR_ABORTED`) for `/blog`, `/services`, and `/contact` during initial load.
-5. **[Not Measurable Under Sandbox Constraints]:** Exact Core Web Vitals (**LCP, CLS, INP**), FCP, `document.fonts` loaded status, and full-page third-party waterfall byte totals could not be extracted because the browser sandbox disables `page.evaluate`, `PerformanceObserver`, and `performance.getEntriesByType`. *Recommendation before final submission:* run a local Chrome Lighthouse pass on `https://cynbit.in/` to attach exact Mobile/Desktop LCP, CLS, and TBT numbers to your technical report.
+5. **Chrome Lighthouse 13.6.0 Mobile Audit (`cynbit.in/`, Slow 4G, Emulated Moto G Power, Dec 23, 2026):**
+   - **Scores:** Performance **`43`**, Accessibility **`82`**, Best Practices **`100`** *(unscored warnings: no CSP, no HSTS, no COOP, no XFO/`frame-ancestors`, no Trusted Types)*, SEO **`100`** *(`rel=canonical` marked N/A)*.
+   - **Metrics:** FCP `2.1 s`, LCP **`12.8 s`** (TTFB `560 ms`, element render delay `3,090 ms`), TBT **`1,360 ms`**, CLS `0.009`, Speed Index `6.3 s`.
+   - **Key Root Causes Confirmed by Lighthouse:**
+     - **`Material Symbols Outlined` variable font = `1,119.9 KiB` (66% of the `1,698 KiB` total payload!)**, chaining from Google Fonts CSS (`2,216 ms` critical path latency) and triggering the `0.009` CLS shift.
+     - **Everything served over `HTTP/1.1`** (est. **`2,400 ms` savings** from enabling HTTP/2 or HTTP/3 on nginx).
+     - **Main-thread work `7.2 s`** (`15` long tasks, `2.5 s` JS execution, `199 KiB` GTM with `81.9 KiB` unused JS), **828 DOM elements** (depth `16`).
+     - **Render-blocking CSS:** `57ff0b2b25dad4bf.css` (`30.8 KiB`), `2111bc7b10569bdd.css` (`1.3 KiB`), Google Fonts CSS (`0.9 KiB`).
+     - **Accessibility (`82`):** Failing color contrast, links relying only on color (`link-in-text-block`), invalid `<li>` list structure (`list` / `listitem`), and skipped heading order (`heading-order`).
+   - *Note:* Earlier sandbox browser constraints prevented extracting CWV automatically; the metrics above come directly from a manual Chrome DevTools Lighthouse 13.6.0 run.
 
 ---
 
